@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Academy League Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-mark">YA</div>
+      <div>
+        <h1>Academy League Simulator</h1>
+        <p>U20 competition, academy development and full player history</p>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-button active" data-page="squads">Squads</button>
+      <button class="nav-button" data-page="tournaments">Tournament</button>
+      <button class="nav-button" data-page="data">Data</button>
+    </nav>
+
+    <div class="top-actions">
+      <input id="json-import-input" type="file" accept="application/json,.json" hidden />
+      <button id="import-button" class="button secondary">Import JSON</button>
+      <button id="export-button" class="button secondary">Export All</button>
+      <button id="age-up-button" class="button accent">Age Up</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section id="page-squads" class="page active">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">Academy database</span>
+          <h2>Team squads</h2>
+          <p>Browse every player, inspect tournament history, edit attributes and move players between clubs.</p>
+        </div>
+        <button id="add-player-button" class="button primary">Add Player</button>
+      </div>
+
+      <div class="squads-layout">
+        <aside class="club-browser card">
+          <div class="field-group compact">
+            <label for="club-search">Find a team</label>
+            <input id="club-search" type="search" placeholder="Search clubs…" />
+          </div>
+          <div id="club-list" class="club-list"></div>
+        </aside>
+
+        <div class="team-workspace">
+          <section id="team-summary" class="team-summary card"></section>
+
+          <div class="squad-tabs" role="tablist">
+            <button class="squad-tab active" data-squad="U20">U20 · 16–20</button>
+            <button class="squad-tab" data-squad="U15">U15 · 12–15</button>
+            <button class="squad-tab" data-squad="NON_YOUTH">Non-youth</button>
+          </div>
+
+          <section class="lineup-card card">
+            <div class="section-title-row">
+              <div>
+                <span class="eyebrow">Dynamic selection</span>
+                <h3>Automatic best XI</h3>
+              </div>
+              <span class="muted-note">Recalculated from age, potential and position every time the team plays.</span>
+            </div>
+            <div id="best-lineup" class="best-lineup"></div>
+          </section>
+
+          <section class="players-card card">
+            <div class="section-title-row">
+              <div>
+                <span class="eyebrow">Squad list</span>
+                <h3 id="squad-list-title">Players</h3>
+              </div>
+              <div class="table-controls">
+                <label class="inline-control">Sort
+                  <select id="player-sort">
+                    <option value="overall-desc">Current overall</option>
+                    <option value="potential-desc">Potential</option>
+                    <option value="age-asc">Age</option>
+                    <option value="position">Position</option>
+                    <option value="name">Name</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table player-table">
+                <thead>
+                  <tr>
+                    <th>Player</th>
+                    <th>Age</th>
+                    <th>Pos</th>
+                    <th>Current</th>
+                    <th>Potential</th>
+                    <th>Foot</th>
+                    <th>Playstyles</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="player-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-tournaments" class="page">
+      <div class="page-heading tournament-heading">
+        <div>
+          <span class="eyebrow">Copa-style competition</span>
+          <h2>Tournament center</h2>
+          <p>Double round-robin U20 leagues with live squads, automatic lineups and individual match statistics.</p>
+        </div>
+        <div class="heading-actions">
+          <select id="tournament-selector" aria-label="Select tournament"></select>
+          <button id="new-tournament-button" class="button primary">New Tournament</button>
+        </div>
+      </div>
+
+      <div id="tournament-empty" class="empty-state card">
+        <div class="empty-icon">🏆</div>
+        <h3>No tournament selected</h3>
+        <p>Create a named U20 league. Fixtures are randomized and every club plays home and away.</p>
+        <button id="empty-create-tournament" class="button primary">Create tournament</button>
+      </div>
+
+      <div id="tournament-workspace" class="tournament-workspace hidden">
+        <div class="tournament-titlebar card">
+          <div>
+            <span id="tournament-status" class="status-pill">Not started</span>
+            <h3 id="tournament-name">Tournament</h3>
+            <p id="tournament-meta"></p>
+          </div>
+          <div class="tournament-title-actions">
+            <button id="simulate-round-button" class="button accent">Simulate Manually</button>
+            <button id="delete-tournament-button" class="button danger-ghost">Delete</button>
+          </div>
+        </div>
+
+        <div class="tournament-tabs">
+          <button class="tournament-tab active" data-tournament-view="competition">Competition</button>
+          <button class="tournament-tab" data-tournament-view="leaders">Player Leaders</button>
+        </div>
+
+        <div id="tournament-view-competition" class="tournament-view active">
+          <div class="competition-grid">
+            <section class="standings-card card">
+              <div class="section-title-row sticky-title">
+                <div>
+                  <span class="eyebrow">League table</span>
+                  <h3>Standings</h3>
+                  <p class="standings-hint">Select a team to view its tournament highlights.</p>
+                </div>
+              </div>
+              <div class="table-scroll standings-scroll">
+                <table class="data-table standings-table">
+                  <thead>
+                    <tr>
+                      <th>Pos</th><th>Team</th><th>Pts</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>%</th>
+                    </tr>
+                  </thead>
+                  <tbody id="standings-body"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="matches-card card">
+              <div class="matches-header">
+                <div>
+                  <span class="eyebrow">Fixtures and results</span>
+                  <h3>Matches</h3>
+                </div>
+                <label class="round-control">Round
+                  <select id="round-selector"></select>
+                </label>
+              </div>
+              <div id="round-progress" class="round-progress"></div>
+              <div id="match-list" class="match-list"></div>
+            </section>
+          </div>
+        </div>
+
+        <div id="tournament-view-leaders" class="tournament-view">
+          <section class="leaders-card card">
+            <div class="section-title-row">
+              <div>
+                <span class="eyebrow">Aggregated tournament data</span>
+                <h3>Player leaders</h3>
+              </div>
+              <label class="inline-control">Statistic
+                <select id="leader-stat-selector"></select>
+              </label>
+            </div>
+            <div id="leader-summary" class="leader-summary"></div>
+            <div class="table-scroll">
+              <table class="data-table leaders-table">
+                <thead id="leaders-head"></thead>
+                <tbody id="leaders-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-data" class="page">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">Save system</span>
+          <h2>Data management</h2>
+          <p>The app autosaves locally. Exporting creates a complete save containing clubs, edits, transfers, tournaments, fixtures and every player match record.</p>
+        </div>
+      </div>
+
+      <div id="data-dashboard" class="data-dashboard"></div>
+
+      <div class="data-grid">
+        <section class="card data-card">
+          <span class="eyebrow">Complete save</span>
+          <h3>Import and export</h3>
+          <p>Import either the original academy database or a complete save previously exported by this app.</p>
+          <div class="button-stack">
+            <button id="data-import-button" class="button primary">Import JSON</button>
+            <button id="data-export-button" class="button secondary">Export Complete Save</button>
+          </div>
+        </section>
+
+        <section class="card data-card">
+          <span class="eyebrow">Development model</span>
+          <h3>Current overall</h3>
+          <p>A player’s match strength is calculated from age and maximum potential. Younger players remain meaningfully underdeveloped even when their ceiling is elite.</p>
+          <div id="development-curve" class="development-curve"></div>
+        </section>
+
+        <section class="card data-card warning-card">
+          <span class="eyebrow">Bundled database</span>
+          <h3>Reset all data</h3>
+          <p>This erases local edits, transfers and tournament history, then restores the bundled v4 academy database.</p>
+          <button id="reset-data-button" class="button danger">Reset to Bundled Database</button>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="presentation">
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="modal-close" class="modal-close" aria-label="Close">×</button>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+
+  <script src="seed-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
